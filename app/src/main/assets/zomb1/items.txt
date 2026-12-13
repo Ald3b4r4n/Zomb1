@@ -1,0 +1,14 @@
+# Itens do Shred Dead que o painel pode adicionar: id|nome|categoria
+# Os itens do jogo são gerados por raridade (InventoryManager.addItem), com atributos sorteados.
+item:4|Item lendário|Itens
+item:3|Item épico|Itens
+item:2|Item raro|Itens
+item:1|Item incomum|Itens
+item:0|Item comum|Itens
+# Moedas (ScoreManager.addMoney): cada unidade vale 1.000.000.
+money:0|Moeda azul (1 mi)|Moedas
+money:1|Moeda amarela (1 mi)|Moedas
+money:2|Moeda rosa (1 mi)|Moedas
+money:3|Moeda verde (1 mi)|Moedas
+money:4|Moeda branca (1 mi)|Moedas
+prestige|Ponto de prestígio|Prestígio

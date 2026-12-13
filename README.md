@@ -27,8 +27,10 @@ Nenhum arquivo do jogo está neste repositório nem nos pacotes: o jogo vem da c
   completa em tablets; tema escuro, claro ou do sistema.
 - **Preparo automático** em 3 etapas (sistema, ambiente Windows, jogo), em segundo plano e com progresso.
 - **Painel de cheats** no launcher e **por cima do jogo** (botão flutuante arrastável):
-  vida infinita, munição infinita, itens infinitos, dinheiro infinito e **adicionar qualquer item do jogo**,
-  com busca, categorias e quantidade.
+  zumbis de um golpe, fogo e granadas automáticos, chuva de itens, moedas infinitas, liberar a árvore de
+  habilidades e **adicionar itens de qualquer raridade, moedas e pontos de prestígio**, com busca e quantidade.
+  O Shred Dead não tem vida nem munição do jogador (os defensores atiram sozinhos), então os cheats agem
+  sobre o que o jogo realmente tem.
 - **Ajustes**: resolução, Direct3D 11 (DXVK) ou 12 (VKD3D), driver Vulkan (Turnip para Adreno, Vortek para os
   demais), preset do Box64, contador de FPS.
 - **Atualização automática** pelo GitHub Releases, com SHA-256, pacote e assinatura do APK conferidos.

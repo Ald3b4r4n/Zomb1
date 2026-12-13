@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Whatshot
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -63,6 +64,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import io.github.ald3b4r4n.zomb1.game.CheatAction
 import io.github.ald3b4r4n.zomb1.game.CheatBridge
 import io.github.ald3b4r4n.zomb1.game.CheatStatus
 import io.github.ald3b4r4n.zomb1.game.GameItem
@@ -101,6 +103,11 @@ fun TogglesBlock(bridge: CheatBridge, compact: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 4.dp)) {
         Toggle.entries.forEach { t ->
             ToggleRow(t.icon(), t.title, t.subtitle, t in on, accent = if (t == Toggle.GOD) Brand.Blood else Brand.Toxic) { bridge.set(t, it) }
+        }
+        LazyRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(CheatAction.entries) { a ->
+                AssistChip(onClick = { bridge.action(a.key) }, label = { Text(a.title) })
+            }
         }
     }
 }

@@ -11,10 +11,17 @@ data class GameItem(val id: String, val name: String, val category: String)
 
 /** Cheats de ligar/desligar, aplicados continuamente pela DLL dentro do jogo. */
 enum class Toggle(val key: String, val title: String, val subtitle: String) {
-    GOD("god", "Vida infinita", "A vida volta ao máximo o tempo todo"),
-    AMMO("ammo", "Munição infinita", "Pente sempre cheio, sem recarregar"),
-    ITEMS("items", "Itens infinitos", "Usar um item não gasta o estoque"),
-    MONEY("money", "Dinheiro infinito", "Saldo sempre no máximo"),
+    GOD("god", "Zumbis de um golpe", "Todo zumbi e chefe cai com um tiro"),
+    AMMO("ammo", "Fogo e granadas automáticos", "O atirador principal dispara sozinho, sem parar"),
+    ITEMS("items", "Chuva de itens", "Os zumbis largam itens 25 vezes mais"),
+    MONEY("money", "Moedas infinitas", "As 5 moedas ficam sempre no máximo"),
+}
+
+/** Ações únicas que a DLL executa dentro do jogo. */
+enum class CheatAction(val key: String, val title: String) {
+    UNLOCK_SKILLS("unlock_skills", "Liberar habilidades"),
+    REVEAL_SKILLS("reveal_skills", "Revelar árvore"),
+    SAVE("save", "Salvar agora"),
 }
 
 /** Lista de itens do jogo (assets/zomb1/items.txt: id|nome|categoria por linha). */
