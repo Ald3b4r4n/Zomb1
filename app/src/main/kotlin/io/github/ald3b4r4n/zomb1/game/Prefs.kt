@@ -11,12 +11,13 @@ data class Prefs(
     val resolution: String = "1280x720",
     val gpuDriver: String = "auto", // auto | turnip | vortek
     val direct3d12: Boolean = false,
-    val box64Preset: String = "stability", // stability | intermediate | performance
+    val box64Preset: String = "intermediate", // stability | intermediate | performance
     val showFps: Boolean = false,
     val lowQuality: Boolean = false,
     val cheatsEnabled: Boolean = true,
     val cheatButton: Boolean = true,
     val theme: String = "dark", // dark | light | system
+    val detailedLog: Boolean = true,
 )
 
 class PrefsStore(context: Context) {
@@ -36,6 +37,7 @@ class PrefsStore(context: Context) {
             cheatsEnabled = sp.getBoolean("cheatsEnabled", d.cheatsEnabled),
             cheatButton = sp.getBoolean("cheatButton", d.cheatButton),
             theme = sp.getString("theme", d.theme)!!,
+            detailedLog = sp.getBoolean("detailedLog", d.detailedLog),
         )
     }
 
@@ -51,6 +53,7 @@ class PrefsStore(context: Context) {
             .putBoolean("cheatsEnabled", p.cheatsEnabled)
             .putBoolean("cheatButton", p.cheatButton)
             .putString("theme", p.theme)
+            .putBoolean("detailedLog", p.detailedLog)
             .apply()
         _state.value = p
     }

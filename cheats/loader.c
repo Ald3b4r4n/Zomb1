@@ -8,6 +8,28 @@
 static void copyw(WCHAR *dst, const WCHAR *src) { while ((*dst++ = *src++)) {} }
 static int lenw(const WCHAR *s) { int n = 0; while (s[n]) n++; return n; }
 
+// Registro em C:\zomb1\loader.log (o launcher junta no diagnóstico).
+static void log_text(const char *a, DWORD num, int withNum) {
+    static char line[512];
+    int n = 0;
+    while (*a && n < 400) line[n++] = *a++;
+    if (withNum) {
+        char tmp[12]; int k = 0;
+        line[n++] = ' ';
+        do { tmp[k++] = (char)('0' + num % 10); num /= 10; } while (num);
+        while (k) line[n++] = tmp[--k];
+    }
+    line[n++] = '\r'; line[n++] = '\n';
+    CreateDirectoryW(L"C:\\zomb1", NULL);
+    HANDLE h = CreateFileW(L"C:\\zomb1\\loader.log", FILE_APPEND_DATA, FILE_SHARE_READ, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) return;
+    DWORD w;
+    WriteFile(h, line, (DWORD)n, &w, NULL);
+    CloseHandle(h);
+}
+#define LOG(msg) log_text(msg, 0, 0)
+#define LOGN(msg, v) log_text(msg, (DWORD)(v), 1)
+
 // Argumentos da nossa linha de comando, sem o nome do próprio executável.
 static const WCHAR *args_after_exe(const WCHAR *cmd) {
     if (*cmd == L'"') {
@@ -28,16 +50,19 @@ static BOOL inject(HANDLE process, const WCHAR *dll) {
     if (!WriteProcessMemory(process, remote, dll, bytes, NULL)) return FALSE;
     FARPROC load = GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "LoadLibraryW");
     HANDLE thread = CreateRemoteThread(process, NULL, 0, (LPTHREAD_START_ROUTINE)load, remote, 0, NULL);
-    if (!thread) return FALSE;
+    if (!thread) { LOGN("CreateRemoteThread falhou, erro", GetLastError()); return FALSE; }
     WaitForSingleObject(thread, 15000);
     DWORD module = 0;
     GetExitCodeThread(thread, &module);
     CloseHandle(thread);
+    LOGN("LoadLibraryW da DLL devolveu", module);
     return module != 0;
 }
 
 void __stdcall start(void) {
     static WCHAR dir[MAX_PATH], exe[MAX_PATH], dll[MAX_PATH], cmd[4096];
+    DeleteFileW(L"C:\\zomb1\\loader.log");
+    LOG("zomb1.exe iniciado");
     GetModuleFileNameW(NULL, dir, MAX_PATH);
     int n = lenw(dir);
     while (n > 0 && dir[n - 1] != L'\\' && dir[n - 1] != L'/') n--;
@@ -77,9 +102,14 @@ void __stdcall start(void) {
     PROCESS_INFORMATION pi;
     for (unsigned i = 0; i < sizeof si; i++) ((char *)&si)[i] = 0;
     si.cb = sizeof si;
-    if (!CreateProcessW(exe, cmd, NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, dir, &si, &pi)) ExitProcess(1);
+    if (!CreateProcessW(exe, cmd, NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, dir, &si, &pi)) {
+        LOGN("CreateProcess do ShredDead.exe falhou, erro", GetLastError());
+        ExitProcess(1);
+    }
+    LOGN("ShredDead.exe criado, pid", pi.dwProcessId);
 
     ResumeThread(pi.hThread);
+    LOG("ShredDead.exe liberado para rodar");
     // Só injeta se a DLL de cheats estiver lá (o usuário pode desligá-los no launcher).
     if (GetFileAttributesW(dll) != INVALID_FILE_ATTRIBUTES) {
         Sleep(300);
@@ -93,5 +123,6 @@ void __stdcall start(void) {
     WaitForSingleObject(pi.hProcess, INFINITE);
     DWORD code = 0;
     GetExitCodeProcess(pi.hProcess, &code);
+    LOGN("ShredDead.exe terminou com codigo", code);
     ExitProcess(code);
 }

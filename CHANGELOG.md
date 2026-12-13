@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.2]
+
+- Diagnóstico: registro do Wine, do Box64, do loader e do Unity, enviado por Ajustes › Diagnóstico › Enviar registro.
+- Aviso na tela do jogo quando a abertura demora, com opção de sair.
+- O preset padrão do Box64 passa a ser "Equilibrado", bem mais rápido que "Estabilidade" para abrir jogos Unity.
+
 ## [1.0.1]
 
 - Corrige o preparo, que ficava parado em "Iniciando…": o serviço de instalação não estava registrado com o nome certo.

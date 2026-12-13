@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Monitor
 import androidx.compose.material.icons.rounded.Palette
@@ -19,7 +22,9 @@ import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.ViewInAr
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,7 +33,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import android.app.Activity
+import io.github.ald3b4r4n.zomb1.game.Diagnostics
 import io.github.ald3b4r4n.zomb1.game.PrefsStore
 import io.github.ald3b4r4n.zomb1.ui.AppState
 import io.github.ald3b4r4n.zomb1.ui.Card
@@ -67,7 +75,7 @@ fun SettingsScreen(state: AppState) {
             Spacer(Modifier.height(6.dp))
             Choices(listOf("stability" to "Estabilidade", "intermediate" to "Equilibrado", "performance" to "Desempenho"), p.box64Preset) { v -> set { it.copy(box64Preset = v) } }
             Spacer(Modifier.height(6.dp))
-            Text("Jogos Unity costumam pedir \"Estabilidade\". Use \"Desempenho\" só se o jogo já abrir bem.", style = MaterialTheme.typography.bodySmall, color = LocalZomb1Colors.current.muted)
+            Text("\"Equilibrado\" abre mais rápido. Se o jogo travar ou fechar, tente \"Estabilidade\" (mais lento).", style = MaterialTheme.typography.bodySmall, color = LocalZomb1Colors.current.muted)
         }
         Card(w) {
             SectionTitle(Icons.Rounded.Science, "Cheats", "Carregados no jogo pela DLL do Zomb1")
@@ -79,6 +87,20 @@ fun SettingsScreen(state: AppState) {
             SectionTitle(Icons.Rounded.Palette, "Aparência", null)
             Spacer(Modifier.height(10.dp))
             Choices(listOf("dark" to "Escuro", "light" to "Claro", "system" to "Do sistema"), p.theme) { v -> set { it.copy(theme = v) } }
+        }
+        Card(w) {
+            SectionTitle(Icons.Rounded.BugReport, "Diagnóstico", "Para descobrir por que o jogo não abre")
+            Spacer(Modifier.height(10.dp))
+            ToggleRow(Icons.Rounded.BugReport, "Registro detalhado", "Guarda o que o Wine e o Box64 fazem na partida (deixa o jogo um pouco mais lento)", p.detailedLog) { v -> set { it.copy(detailedLog = v) } }
+            Spacer(Modifier.height(8.dp))
+            val context = LocalContext.current
+            Button(onClick = { (context as? Activity)?.let { runCatching { Diagnostics.share(it) } } }) {
+                Icon(Icons.Rounded.Share, null)
+                Spacer(Modifier.width(8.dp))
+                Text("Enviar registro")
+            }
+            Spacer(Modifier.height(6.dp))
+            Text("Junta o modelo do aparelho, os ajustes e o registro da última partida num arquivo de texto.", style = MaterialTheme.typography.bodySmall, color = LocalZomb1Colors.current.muted)
         }
         Spacer(Modifier.height(8.dp))
     }
