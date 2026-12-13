@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zomb1</string>
+    <style name="Zomb1Theme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/zomb1_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <color name="zomb1_bg">#FF0A0A0C</color>
+</resources>

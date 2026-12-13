@@ -1,0 +1,29 @@
+.gradle/
+.kotlin/
+build/
+**/build/
+.cxx/
+**/.cxx/
+dist/
+local.properties
+*.iml
+.idea/
+.vscode/
+captures/
+.DS_Store
+hs_err_pid*.log
+replay_pid*.log
+.claude/
+__pycache__/
+# Assinatura do APK: nunca versionar
+keystore/
+keystore.properties
+*.jks
+*.keystore
+# Arquivos do jogo: nunca versionar (cada jogador usa a própria cópia)
+ShredDead*/
+GameAssembly.dll
+UnityPlayer.dll
+global-metadata.dat
+*.assets
+*.resS
