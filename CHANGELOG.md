@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.1]
+
+- Corrige o preparo, que ficava parado em "Iniciando…": o serviço de instalação não estava registrado com o nome certo.
+- Se o preparo não conseguir começar, o app agora mostra o erro em vez de ficar esperando.
+
 ## [1.0.0]
 
 - Primeira versão: Shred Dead para Windows rodando no Android com Wine + Box64 (Winlator), a partir da cópia do jogador.

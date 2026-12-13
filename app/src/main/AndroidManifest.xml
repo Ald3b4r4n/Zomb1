@@ -77,7 +77,7 @@
 
         <!-- Preparo: instala o Wine/Box64 e copia o jogo do próprio usuário -->
         <service
-            android:name="io.github.ald3b4r4n.zomb1.SetupService"
+            android:name="io.github.ald3b4r4n.zomb1.game.SetupService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 

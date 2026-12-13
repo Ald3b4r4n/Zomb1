@@ -59,7 +59,12 @@ object Setup {
         if (_state.value is SetupState.Working) return
         _state.value = SetupState.Working(0, "Preparando", "Iniciando…", null)
         val intent = Intent(context, SetupService::class.java).setData(source).putExtra("zip", isZip)
-        if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
+        val started = runCatching {
+            if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
+        }
+        if (started.getOrNull() == null) {
+            _state.value = SetupState.Failed("Não foi possível iniciar o preparo: ${started.exceptionOrNull()?.message ?: "serviço não encontrado"}")
+        }
     }
 
     fun cancel(context: Context) {
