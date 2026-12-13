@@ -160,6 +160,8 @@ class SetupService : Service() {
         }
         if (!ok) throw IOException("Não foi possível instalar o sistema (espaço livre insuficiente?)")
         fs.createRFSVersionFile(RootFSInstaller.LATEST_VERSION.toInt())
+        progress(1, "Instalando o sistema", "Ajustando caminhos do sistema…", null)
+        Relocator.ensure(this)
     }
 
     private suspend fun createContainer(): Container {

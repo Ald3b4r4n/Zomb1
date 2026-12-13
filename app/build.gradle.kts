@@ -24,6 +24,19 @@ val winlatorJava = tasks.register<Sync>("winlatorJava") {
     filesMatching("com/winlator/core/FileUtils.java") {
         filter { line -> line.replace("\"com.winlator.FileProvider\"", "activity.getPackageName()+\".FileProvider\"") }
     }
+    // O rootfs traz /data/data/com.winlator gravado nos binários: antes de cada execução do
+    // box64, o Zomb1 troca esse caminho pelo do próprio pacote (game/Relocator.kt).
+    filesMatching("com/winlator/xenvironment/components/GuestProgramLauncherComponent.java") {
+        filter { line ->
+            if (line.trim() == "String command = rootDir+\"/usr/local/bin/box64 \"+guestExecutable;")
+                "        io.github.ald3b4r4n.zomb1.game.Relocator.ensure(environment.getContext());\n$line"
+            else line
+        }
+    }
+    doLast {
+        val f = destinationDir.resolve("com/winlator/xenvironment/components/GuestProgramLauncherComponent.java")
+        if (!f.readText().contains("Relocator.ensure")) throw GradleException("Gancho do Relocator não aplicado em ${f.name}")
+    }
 }
 
 // O Winlator usa R.id em switch/case, que exige constantes; no AGP 9 os ids do R não são

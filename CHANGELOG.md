@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.4]
+
+- Corrige o jogo parado em "Iniciando…": o sistema do Winlator traz o caminho `/data/data/com.winlator` gravado nos binários. Com outro nome de pacote, o Box64 nem chegava a rodar (`error=2`). Agora, antes de abrir o jogo, o Zomb1 troca esse caminho pelo do próprio pacote, que tem o mesmo tamanho, e cria links para o sistema.
+- A primeira abertura depois da atualização demora um pouco mais, porque é quando o app corrige os arquivos; as seguintes leem só o que mudou.
+- O diagnóstico registra a correção de caminhos, e o logcat fica restrito a avisos e erros do jogo.
+
 ## [1.0.3]
 
 - O aviso de abertura lenta agora fica por cima da janela "Iniciando…" do Winlator, e o botão Sair funciona.

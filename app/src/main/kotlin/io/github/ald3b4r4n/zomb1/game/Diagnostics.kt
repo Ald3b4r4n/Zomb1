@@ -82,8 +82,10 @@ object Diagnostics {
         }.onFailure { sb.appendLine("  falhou: $it") }
         sb.appendLine("-- logcat do app")
         runCatching {
-            val proc = ProcessBuilder("logcat", "-d", "-t", "600", "-v", "time").redirectErrorStream(true).start()
-            sb.append(proc.inputStream.bufferedReader().readText().takeLast(120_000))
+            // Só o processo do jogo, e só avisos/erros: o resto é ruído do sistema.
+            val proc = ProcessBuilder("logcat", "-d", "-t", "400", "-v", "time", "--pid=${android.os.Process.myPid()}", "*:W")
+                .redirectErrorStream(true).start()
+            sb.append(proc.inputStream.bufferedReader().readText().takeLast(30_000))
         }.onFailure { sb.appendLine("  falhou: $it") }
         runCatching { gameLog(context).appendText(sb.toString() + "\n") }
     }
