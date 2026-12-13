@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.google.android.material.navigation.NavigationView
 import com.winlator.R
 import com.winlator.XServerDisplayActivity
@@ -52,7 +54,6 @@ import kotlinx.coroutines.delay
 class GameActivity : XServerDisplayActivity() {
     private var panelOpen by mutableStateOf(false)
     private var started by mutableStateOf(false)
-    private var hintDismissed by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val prefs = PrefsStore(this).value
@@ -75,6 +76,15 @@ class GameActivity : XServerDisplayActivity() {
             })
         }
 
+        // Se o jogo não abrir, guarda onde o Winlator parou (aos 40 s e aos 2 min).
+        Thread {
+            for (at in listOf(40_000L, 120_000L)) {
+                Thread.sleep(if (at == 40_000L) at else at - 40_000L)
+                if (started || isFinishing) return@Thread
+                Diagnostics.dumpState(this, "${at / 1000} s sem janela do jogo")
+            }
+        }.apply { isDaemon = true; name = "zomb1-watchdog" }.start()
+
         val container = GameEnv.container(this)
         val bridge = container?.takeIf { prefs.cheatsEnabled && prefs.cheatButton }?.let { CheatBridge(GameEnv.bridgeDir(it)) }
         val overlay = ComposeView(this).apply {
@@ -82,18 +92,25 @@ class GameActivity : XServerDisplayActivity() {
             setContent {
                 Zomb1Theme(dark = true) {
                     if (bridge != null) InGameCheats(bridge, open = panelOpen, onOpenChange = { panelOpen = it })
-                    if (!started && !hintDismissed) StartupHint(onExit = ::exitGame, onWait = { hintDismissed = true })
+                    if (!started) StartupHint(onExit = ::exitGame)
                 }
             }
         }
         addContentView(overlay, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
 
-    /** Sai pelo mesmo caminho do menu do Winlator: encerra o Wine e volta ao launcher. */
+    /** Sai pelo mesmo caminho do menu do Winlator (encerra o Wine e volta ao launcher). */
     private fun exitGame() {
         Diagnostics.note(this, "saída pelo aviso de inicialização")
         val item = findViewById<NavigationView>(R.id.NavigationView)?.menu?.findItem(R.id.menu_item_exit)
-        if (item != null) onNavigationItemSelected(item) else finishAndRemoveTask()
+        val ok = item != null && runCatching { onNavigationItemSelected(item) }.isSuccess
+        if (!ok) {
+            // O ambiente nem chegou a subir: volta ao launcher e encerra o processo da partida.
+            runCatching { com.winlator.core.ProcessHelper.getChildProcesses().forEach { android.os.Process.killProcess(it.pid) } }
+            startActivity(android.content.Intent(this, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            finishAndRemoveTask()
+            Runtime.getRuntime().exit(0)
+        }
     }
 
     @Deprecated("Deprecated in Java")
@@ -104,15 +121,18 @@ class GameActivity : XServerDisplayActivity() {
 
 /** Aviso que aparece se o jogo demora a abrir a primeira janela. */
 @Composable
-private fun StartupHint(onExit: () -> Unit, onWait: () -> Unit) {
+private fun StartupHint(onExit: () -> Unit) {
     var seconds by remember { mutableIntStateOf(0) }
+    var showAt by remember { mutableIntStateOf(45) }
+    val onWait = { showAt = seconds + 60 }
     LaunchedEffect(Unit) {
         while (true) { delay(1000); seconds++ }
     }
-    if (seconds < 45) return
-    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.BottomCenter) {
+    if (seconds < showAt) return
+    // Janela própria (Dialog): fica por cima do aviso "Iniciando…" do Winlator, que é outra janela.
+    Dialog(onDismissRequest = onWait, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
         Column(
-            Modifier.widthIn(max = 520.dp)
+            Modifier.padding(24.dp).widthIn(max = 560.dp)
                 .background(Color(0xEE15171A), RoundedCornerShape(18.dp))
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

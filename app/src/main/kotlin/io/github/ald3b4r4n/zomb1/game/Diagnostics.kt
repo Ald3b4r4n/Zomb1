@@ -52,6 +52,42 @@ object Diagnostics {
         }
     }
 
+    /**
+     * Retrato do momento, para quando o jogo não abre: onde cada thread do Winlator está,
+     * quais processos (Box64/Wine) existem, se o Box64 executa e o logcat do próprio app.
+     */
+    fun dumpState(context: Context, label: String) {
+        val sb = StringBuilder()
+        sb.appendLine("===== estado ($label)")
+        Thread.getAllStackTraces().forEach { (t, stack) ->
+            val interesting = stack.any { it.className.startsWith("com.winlator") || it.className.startsWith("io.github") }
+            if (!interesting) return@forEach
+            sb.appendLine("thread \"${t.name}\" ${t.state}")
+            stack.take(25).forEach { sb.appendLine("    at $it") }
+        }
+        sb.appendLine("-- processos filhos")
+        runCatching { com.winlator.core.ProcessHelper.getChildProcesses() }.getOrDefault(emptyList())
+            .forEach { sb.appendLine("  pid ${it.pid} ${it.name} ${it.state} guest=${it.guestProcess}") }
+        sb.appendLine("-- teste do box64")
+        runCatching {
+            val root = GameEnv.rootFS(context)
+            val box64 = File(root.rootDir, "usr/local/bin/box64")
+            sb.appendLine("  ${box64.path}: existe=${box64.exists()} exec=${box64.canExecute()} tamanho=${box64.length()}")
+            val pb = ProcessBuilder(box64.path, "--version").directory(root.rootDir).redirectErrorStream(true)
+            pb.environment()["LD_LIBRARY_PATH"] = root.libDir.path
+            val proc = pb.start()
+            val out = proc.inputStream.bufferedReader().readText().take(2000)
+            val done = proc.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)
+            sb.appendLine("  saída=${out.trim()} terminou=$done código=${if (done) proc.exitValue() else "?"}")
+        }.onFailure { sb.appendLine("  falhou: $it") }
+        sb.appendLine("-- logcat do app")
+        runCatching {
+            val proc = ProcessBuilder("logcat", "-d", "-t", "600", "-v", "time").redirectErrorStream(true).start()
+            sb.append(proc.inputStream.bufferedReader().readText().takeLast(120_000))
+        }.onFailure { sb.appendLine("  falhou: $it") }
+        runCatching { gameLog(context).appendText(sb.toString() + "\n") }
+    }
+
     fun note(context: Context, text: String) {
         runCatching { gameLog(context).appendText("[zomb1 ${now()}] $text\n") }
     }
@@ -84,7 +120,7 @@ object Diagnostics {
                     .forEach { section("Unity ${it.name}", it, 600) }
                 section("status.txt", File(GameEnv.bridgeDir(container), "status.txt"))
             }
-            section("Registro da última partida (últimas 4000 linhas)", gameLog(context), 4000)
+            section("Registro da última partida (últimas 8000 linhas)", gameLog(context), 8000)
         }
         out.writeText(text)
         return out

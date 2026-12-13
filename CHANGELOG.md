@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.3]
+
+- O aviso de abertura lenta agora fica por cima da janela "Iniciando…" do Winlator, e o botão Sair funciona.
+- "Continuar esperando" esconde o aviso por 1 minuto em vez de para sempre.
+- Diagnóstico mais completo: aos 40 s e aos 2 min sem o jogo abrir, registra onde o Winlator parou, os processos do Box64/Wine, um teste de execução do Box64 e o logcat do app.
+
 ## [1.0.2]
 
 - Diagnóstico: registro do Wine, do Box64, do loader e do Unity, enviado por Ajustes › Diagnóstico › Enviar registro.
