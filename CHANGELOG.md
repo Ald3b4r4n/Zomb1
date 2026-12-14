@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.7]
+
+- Corrige o "Fatal error in GC — Collecting from unknown thread" ao abrir o jogo com os cheats ligados. Agora que a DLL entra logo na abertura, ela chamava o runtime do Unity antes de ele estar pronto e de uma thread não registrada. Ela agora espera o runtime iniciar e a janela do jogo aparecer, e registra a própria thread antes de qualquer outra chamada.
+
 ## [1.0.6]
 
 - Cheats: a DLL não chegava a carregar dentro do jogo (a injeção por thread remota não funciona de forma confiável no Wine + Box64). Agora ela vai na pasta do jogo como `version.dll`, que o próprio Unity carrega ao abrir, e repassa as funções reais ao sistema.

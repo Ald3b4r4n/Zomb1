@@ -150,7 +150,7 @@ val buildWindowsCheats = tasks.register("buildWindowsCheats") {
         compile(src.resolve("loader.c").path, "/Fe:${out.resolve("zomb1.exe").path}",
             "/link", "/NODEFAULTLIB", "/ENTRY:start", "/SUBSYSTEM:WINDOWS", "kernel32.lib")
         compile(src.resolve("cheats.c").path, "/LD", "/Fe:${out.resolve("zomb1_cheats.dll").path}",
-            "/link", "/NODEFAULTLIB", "/ENTRY:DllMain", "/DLL", "kernel32.lib")
+            "/link", "/NODEFAULTLIB", "/ENTRY:DllMain", "/DLL", "kernel32.lib", "user32.lib")
         out.listFiles()?.filter { it.extension !in setOf("exe", "dll") }?.forEach { it.delete() }
     }
 }

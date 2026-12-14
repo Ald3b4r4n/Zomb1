@@ -282,6 +282,25 @@ static void on_main_thread(void) {
     drain_requests();
 }
 
+static BOOL CALLBACK find_game_window(HWND w, LPARAM found) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(w, &pid);
+    static WCHAR cls[32];
+    if (pid == GetCurrentProcessId() && GetClassNameW(w, cls, 32) && IsWindowVisible(w)) {
+        const WCHAR *want = L"UnityWndClass";
+        int i = 0;
+        while (want[i] && cls[i] == want[i]) i++;
+        if (!want[i] && !cls[i]) { *(int *)found = 1; return FALSE; }
+    }
+    return TRUE;
+}
+
+static int game_window_exists(void) {
+    int found = 0;
+    EnumWindows(find_game_window, (LPARAM)&found);
+    return found;
+}
+
 static DWORD WINAPI worker(LPVOID unused) {
     (void)unused;
     CreateDirectoryW(L"C:\\zomb1", NULL);
@@ -289,13 +308,25 @@ static DWORD WINAPI worker(LPVOID unused) {
     log_line("zomb1_cheats: carregada");
     while (!(gameAssembly = GetModuleHandleW(L"GameAssembly.dll"))) Sleep(200);
     if (!resolve_api()) { log_line("API il2cpp incompleta"); set_msg("Versão do jogo não suportada"); write_status(); return 0; }
-    // Espera o runtime carregar os assemblies do jogo.
+    // Nenhuma chamada ao il2cpp antes de o runtime terminar de subir: chamar cedo demais
+    // (ou de uma thread não registrada) derruba o coletor de memória do jogo.
+    // 1) il2cpp_get_corlib só lê uma variável: fica não nulo quando o runtime já iniciou.
+    typedef const void *(*GetCorlibFn)(void);
+    GetCorlibFn getCorlib = (GetCorlibFn)GetProcAddress(gameAssembly, "il2cpp_get_corlib");
+    while (getCorlib && !getCorlib()) Sleep(250);
+    log_line("runtime il2cpp iniciado");
+    // 2) A janela do jogo já existe, e mais um tempo para a primeira cena carregar.
+    while (!game_window_exists()) Sleep(500);
+    Sleep(4000);
+    // 3) Registra esta thread no runtime antes de qualquer outra chamada.
+    il2cpp_thread_attach(il2cpp_domain_get());
+    log_line("thread registrada no il2cpp");
+    // 4) Espera os assemblies e as classes do jogo.
     for (;;) {
         size_t n = 0;
-        if (il2cpp_domain_get() && il2cpp_domain_get_assemblies(il2cpp_domain_get(), &n) && n > 10 && game_classes_ready()) break;
-        Sleep(250);
+        if (il2cpp_domain_get_assemblies(il2cpp_domain_get(), &n) && n > 10 && game_classes_ready()) break;
+        Sleep(500);
     }
-    il2cpp_thread_attach(il2cpp_domain_get());
     log_line("il2cpp pronto");
     game_init();
     set_msg("Conectado. Abra uma partida.");
