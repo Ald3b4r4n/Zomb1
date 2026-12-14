@@ -1,6 +1,7 @@
 package io.github.ald3b4r4n.zomb1.game
 
 import android.content.Context
+import com.winlator.core.EnvVars
 import com.winlator.box64.Box64Preset
 import com.winlator.container.Container
 import com.winlator.container.ContainerManager
@@ -19,6 +20,7 @@ object GameEnv {
     const val GAME_EXE = "ShredDead.exe"
     const val LOADER_EXE = "zomb1.exe"
     const val CHEATS_DLL = "zomb1_cheats.dll"
+    const val CHEATS_DLL_IN_GAME = "version.dll"
 
     fun rootFS(context: Context): RootFS = RootFS.find(context)
 
@@ -40,6 +42,22 @@ object GameEnv {
         return File(dir, GAME_EXE).isFile && File(dir, "GameAssembly.dll").isFile && File(dir, "ShredDead_Data").isDirectory
     }
 
+    /**
+     * Se a última partida em "Tela cheia" fechou com erro, volta para 16:9.
+     * Devolve true quando trocou (o launcher avisa o usuário).
+     */
+    fun fallbackIfFitCrashed(container: Container, store: PrefsStore): Boolean {
+        val bridge = bridgeDir(container)
+        val mode = File(bridge, "screen.mode").takeIf { it.isFile }?.readText()?.trim()
+        if (mode != "fit" || store.value.screenMode != "fit") return false
+        val log = File(bridge, "loader.log").takeIf { it.isFile }?.readText() ?: return false
+        val code = Regex("terminou com codigo (\\d+)").find(log)?.groupValues?.get(1)?.toLongOrNull() ?: return false
+        if (code < 0xC0000000L) return false
+        store.update { it.copy(screenMode = "bars") }
+        File(bridge, "screen.mode").writeText("bars")
+        return true
+    }
+
     /** Aplica as opções do launcher ao contêiner antes de cada partida. */
     fun applySettings(context: Context, container: Container, prefs: Prefs) {
         val (gw, gh) = PrefsStore.gameResolution(context, prefs)
@@ -56,13 +74,18 @@ object GameEnv {
             else -> Box64Preset.STABILITY
         }
         container.hudMode = (if (prefs.showFps) 1 else 0).toByte()
+        // A DLL de cheats vai na pasta do jogo como version.dll: o Wine a prefere à do sistema.
+        container.envVars = EnvVars(container.envVars).apply { put("WINEDLLOVERRIDES", "version=n,b") }.toString()
         container.saveData()
 
         val game = gameDir(container)
         // Argumentos do Unity, lidos pelo zomb1.exe ao iniciar o jogo.
         val args = buildList {
             add(if (prefs.direct3d12) "-force-d3d12" else "-force-d3d11")
-            add("-screen-fullscreen"); add("1")
+            // Tela cheia na proporção do celular: janela sem bordas do tamanho da área do Wine,
+            // sem troca de modo de vídeo (a tela cheia exclusiva fechava o jogo em 1568 × 720).
+            if (prefs.screenMode == "fit") { add("-screen-fullscreen"); add("0"); add("-popupwindow") }
+            else { add("-screen-fullscreen"); add("1") }
             add("-screen-width"); add(gw.toString())
             add("-screen-height"); add(gh.toString())
             if (prefs.lowQuality) { add("-force-gfx-direct") }
@@ -70,8 +93,10 @@ object GameEnv {
         File(game, "zomb1.args").writeText(args.joinToString(" "))
 
         // Cheats desligados = sem a DLL na pasta (o loader só injeta se ela existir).
-        val dll = File(game, CHEATS_DLL)
+        File(game, CHEATS_DLL).delete() // nome antigo (até a 1.0.5, injetada pelo loader)
+        val dll = File(game, CHEATS_DLL_IN_GAME)
         if (prefs.cheatsEnabled) Assets.copy(context, "zomb1/$CHEATS_DLL", dll) else dll.delete()
+        File(bridgeDir(container).apply { mkdirs() }, "screen.mode").writeText(prefs.screenMode)
         Assets.copy(context, "zomb1/$LOADER_EXE", File(game, LOADER_EXE))
         bridgeDir(container).mkdirs()
     }

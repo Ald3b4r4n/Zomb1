@@ -43,22 +43,6 @@ static const WCHAR *args_after_exe(const WCHAR *cmd) {
     return cmd;
 }
 
-static BOOL inject(HANDLE process, const WCHAR *dll) {
-    SIZE_T bytes = (SIZE_T)(lenw(dll) + 1) * sizeof(WCHAR);
-    void *remote = VirtualAllocEx(process, NULL, bytes, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
-    if (!remote) return FALSE;
-    if (!WriteProcessMemory(process, remote, dll, bytes, NULL)) return FALSE;
-    FARPROC load = GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "LoadLibraryW");
-    HANDLE thread = CreateRemoteThread(process, NULL, 0, (LPTHREAD_START_ROUTINE)load, remote, 0, NULL);
-    if (!thread) { LOGN("CreateRemoteThread falhou, erro", GetLastError()); return FALSE; }
-    WaitForSingleObject(thread, 15000);
-    DWORD module = 0;
-    GetExitCodeThread(thread, &module);
-    CloseHandle(thread);
-    LOGN("LoadLibraryW da DLL devolveu", module);
-    return module != 0;
-}
-
 void __stdcall start(void) {
     static WCHAR dir[MAX_PATH], exe[MAX_PATH], dll[MAX_PATH], cmd[4096];
     DeleteFileW(L"C:\\zomb1\\loader.log");
@@ -69,7 +53,7 @@ void __stdcall start(void) {
     dir[n] = 0;
 
     copyw(exe, dir); copyw(exe + lenw(exe), L"ShredDead.exe");
-    copyw(dll, dir); copyw(dll + lenw(dll), L"zomb1_cheats.dll");
+    copyw(dll, dir); copyw(dll + lenw(dll), L"version.dll");
 
     // "ShredDead.exe" argumentos...
     cmd[0] = L'"';
@@ -110,14 +94,9 @@ void __stdcall start(void) {
 
     ResumeThread(pi.hThread);
     LOG("ShredDead.exe liberado para rodar");
-    // Só injeta se a DLL de cheats estiver lá (o usuário pode desligá-los no launcher).
-    if (GetFileAttributesW(dll) != INVALID_FILE_ATTRIBUTES) {
-        Sleep(300);
-        if (!inject(pi.hProcess, dll)) {
-            Sleep(2000);
-            inject(pi.hProcess, dll);
-        }
-    }
+    // Os cheats entram sozinhos: a DLL fica na pasta do jogo como version.dll e o Wine a
+    // prefere à do sistema (WINEDLLOVERRIDES=version=n,b, definido pelo launcher).
+    LOG(GetFileAttributesW(dll) != INVALID_FILE_ATTRIBUTES ? "cheats: version.dll na pasta do jogo" : "cheats: desligados");
 
     // Fica vivo enquanto o jogo roda: o Winlator encerra a sessão quando o programa termina.
     WaitForSingleObject(pi.hProcess, INFINITE);

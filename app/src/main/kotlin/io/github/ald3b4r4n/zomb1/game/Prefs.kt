@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 data class Prefs(
     val resolution: String = "1280x720",
     /** fit = ocupa a tela toda na proporção do celular; bars = 16:9 com faixas pretas; stretch = 16:9 esticado. */
-    val screenMode: String = "fit",
+    val screenMode: String = "bars",
     /** Toque vai direto ao ponto tocado (em vez de mover o cursor como touchpad). */
     val directTouch: Boolean = true,
     val gpuDriver: String = "auto", // auto | turnip | vortek

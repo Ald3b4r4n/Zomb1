@@ -49,10 +49,30 @@ static void hook_inline(void *self, const MethodInfo *m) {
     on_main_thread();
 }
 
+/**
+ * Escreve o salto com a thread principal parada fora dos 14 bytes: o Update roda a cada
+ * quadro, e trocar o código enquanto ela passa por ele derrubaria o jogo.
+ */
 static void hook_arm(void) {
     if (!hookTarget || hookArmed) return;
+    static __declspec(align(16)) CONTEXT ctx;
     EnterCriticalSection(&hookLock);
-    if (!hookArmed) { write_code(hookTarget, hookJump, 14); hookArmed = 1; }
+    if (!hookArmed) {
+        HANDLE th = mainThreadId ? OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT, FALSE, mainThreadId) : NULL;
+        if (th && SuspendThread(th) != (DWORD)-1) {
+            ctx.ContextFlags = CONTEXT_CONTROL;
+            unsigned long long rip = GetThreadContext(th, &ctx) ? ctx.Rip : 0;
+            if (!(rip >= (unsigned long long)hookTarget && rip < (unsigned long long)hookTarget + 14)) {
+                write_code(hookTarget, hookJump, 14);
+                hookArmed = 1;
+            }
+            ResumeThread(th);
+        } else if (!mainThreadId) {
+            write_code(hookTarget, hookJump, 14);
+            hookArmed = 1;
+        }
+        if (th) CloseHandle(th);
+    }
     LeaveCriticalSection(&hookLock);
 }
 

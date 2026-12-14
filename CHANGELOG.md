@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.6]
+
+- Cheats: a DLL não chegava a carregar dentro do jogo (a injeção por thread remota não funciona de forma confiável no Wine + Box64). Agora ela vai na pasta do jogo como `version.dll`, que o próprio Unity carrega ao abrir, e repassa as funções reais ao sistema.
+- O gancho dos cheats só altera o código do jogo com a thread principal parada fora dele, para não derrubar o jogo.
+- Tela cheia na proporção do celular agora roda numa janela sem bordas, sem trocar o modo de vídeo (a tela cheia exclusiva em 1568 × 720 fechava o jogo). Se ainda assim o jogo fechar, o app volta sozinho para 16:9 e avisa. O padrão volta a ser "Original 16:9".
+
 ## [1.0.5]
 
 - Cheats refeitos: a DLL agora entra na thread principal do jogo por um gancho no início de `GameManager.Update`, acha os gerenciadores sozinha e aplica moedas, DNA, zumbis de um tiro, disparo automático e chuva de itens. Adicionar itens, moedas, DNA e prestígio e as ações (habilidades, salvar) também passam por esse caminho.

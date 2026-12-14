@@ -128,6 +128,7 @@ static void string_to_utf8(Il2CppString *s, char *buf, int max) {
 // ---------------------------------------------------------------------------
 // Arquivos de troca com o launcher
 // ---------------------------------------------------------------------------
+static DWORD mainThreadId;
 static const WCHAR *CMD_PATH = L"C:\\zomb1\\cmd.txt";
 static const WCHAR *STATUS_PATH = L"C:\\zomb1\\status.txt";
 static const WCHAR *STATUS_TMP = L"C:\\zomb1\\status.tmp";
@@ -245,6 +246,7 @@ static char statusMsg[200] = "Conectando…";
 static void set_msg(const char *m) { char *p = statusMsg; int i = 0; while (m[i] && i < 190) { p[i] = m[i]; i++; } p[i] = 0; }
 
 #include "game.h"
+#include "proxy.h"
 
 static void write_status(void) {
     static char buf[64 * 1024];
@@ -308,10 +310,36 @@ static DWORD WINAPI worker(LPVOID unused) {
     }
 }
 
+// Exportações próprias de version.dll que o kernelbase não tem (o jogo não as usa).
+DWORD WINAPI zomb1_VerInstallFileA(DWORD f, LPCSTR a, LPCSTR b, LPCSTR c, LPCSTR d, LPCSTR e, LPSTR g, PUINT h) {
+    (void)f; (void)a; (void)b; (void)c; (void)d; (void)e; (void)g; (void)h; return 0x00040000; // VIF_CANNOTREADSRC
+}
+DWORD WINAPI zomb1_VerInstallFileW(DWORD f, LPCWSTR a, LPCWSTR b, LPCWSTR c, LPCWSTR d, LPCWSTR e, LPWSTR g, PUINT h) {
+    (void)f; (void)a; (void)b; (void)c; (void)d; (void)e; (void)g; (void)h; return 0x00040000;
+}
+
+/** Só age dentro do ShredDead.exe (a DLL fica na pasta do jogo e outro programa poderia carregá-la). */
+static int in_game_process(void) {
+    static WCHAR path[MAX_PATH];
+    DWORD n = GetModuleFileNameW(NULL, path, MAX_PATH);
+    const WCHAR *want = L"shreddead.exe";
+    int len = 13;
+    if (n < (DWORD)len) return 0;
+    for (int i = 0; i < len; i++) {
+        WCHAR c = path[n - len + i];
+        if (c >= L'A' && c <= L'Z') c = (WCHAR)(c + 32);
+        if (c != want[i]) return 0;
+    }
+    return 1;
+}
+
 BOOL WINAPI DllMain(HINSTANCE dll, DWORD reason, LPVOID reserved) {
     (void)reserved;
     if (reason == DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(dll);
+        if (!in_game_process()) return TRUE;
+        // Carregada pelas importações do UnityPlayer.dll: estamos na thread principal do jogo.
+        mainThreadId = GetCurrentThreadId();
         InitializeCriticalSection(&reqLock);
         HANDLE t = CreateThread(NULL, 0, worker, NULL, 0, NULL);
         if (t) CloseHandle(t);

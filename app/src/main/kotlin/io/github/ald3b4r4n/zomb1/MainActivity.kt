@@ -50,9 +50,14 @@ class MainActivity : ComponentActivity() {
 
         override fun play() {
             lifecycleScope.launch {
+                var fellBack = false
                 val container = withContext(Dispatchers.IO) {
-                    GameEnv.container(this@MainActivity)?.also { GameEnv.applySettings(this@MainActivity, it, prefs.value) }
+                    GameEnv.container(this@MainActivity)?.also {
+                        fellBack = GameEnv.fallbackIfFitCrashed(it, prefs)
+                        GameEnv.applySettings(this@MainActivity, it, prefs.value)
+                    }
                 }
+                if (fellBack) state.toast("A tela cheia fechou o jogo neste aparelho: voltamos para 16:9")
                 if (container == null || !GameEnv.gameInstalled(container)) {
                     state.toast("Importe o jogo primeiro")
                     refresh()

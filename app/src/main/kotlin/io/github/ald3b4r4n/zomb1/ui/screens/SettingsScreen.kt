@@ -67,7 +67,7 @@ fun SettingsScreen(state: AppState) {
             val (gw, gh) = remember(p.resolution, p.screenMode) { PrefsStore.gameResolution(context, p) }
             Text(
                 when (p.screenMode) {
-                    "fit" -> "O jogo usa a proporção do seu celular, sem faixas pretas. Roda em $gw × $gh."
+                    "fit" -> "O jogo usa a proporção do seu celular, sem faixas pretas ($gw × $gh), numa janela sem bordas. Se o jogo fechar com ela, o app volta sozinho para 16:9."
                     "stretch" -> "O jogo roda em 16:9 ($gw × $gh) e a imagem é esticada até as bordas."
                     else -> "O jogo roda em 16:9 ($gw × $gh), com faixas pretas nas laterais."
                 },
