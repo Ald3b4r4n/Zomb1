@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -56,10 +57,30 @@ fun SettingsScreen(state: AppState) {
     ) {
         val w = Modifier.widthIn(max = 760.dp)
         Card(w) {
-            SectionTitle(Icons.Rounded.Monitor, "Imagem", "Resolução em que o jogo roda")
+            SectionTitle(Icons.Rounded.Monitor, "Imagem e toque", "Tamanho da tela, qualidade e controle")
             Spacer(Modifier.height(10.dp))
-            Choices(PrefsStore.RESOLUTIONS.map { it to it.replace("x", " × ") }, p.resolution) { v -> set { it.copy(resolution = v) } }
+            Text("Tamanho da tela", style = MaterialTheme.typography.labelLarge)
+            Spacer(Modifier.height(6.dp))
+            Choices(listOf("fit" to "Tela cheia", "bars" to "Original 16:9", "stretch" to "Esticar 16:9"), p.screenMode) { v -> set { it.copy(screenMode = v) } }
+            Spacer(Modifier.height(4.dp))
+            val context = LocalContext.current
+            val (gw, gh) = remember(p.resolution, p.screenMode) { PrefsStore.gameResolution(context, p) }
+            Text(
+                when (p.screenMode) {
+                    "fit" -> "O jogo usa a proporção do seu celular, sem faixas pretas. Roda em $gw × $gh."
+                    "stretch" -> "O jogo roda em 16:9 ($gw × $gh) e a imagem é esticada até as bordas."
+                    else -> "O jogo roda em 16:9 ($gw × $gh), com faixas pretas nas laterais."
+                },
+                style = MaterialTheme.typography.bodySmall, color = LocalZomb1Colors.current.muted,
+            )
+            Spacer(Modifier.height(12.dp))
+            Text("Qualidade (altura da imagem)", style = MaterialTheme.typography.labelLarge)
+            Spacer(Modifier.height(6.dp))
+            Choices(PrefsStore.RESOLUTIONS.map { it to it.substringAfter('x') + "p" }, p.resolution) { v -> set { it.copy(resolution = v) } }
+            Spacer(Modifier.height(4.dp))
+            Text("Menor = mais rápido. 720p é o equilíbrio para a maioria dos aparelhos.", style = MaterialTheme.typography.bodySmall, color = LocalZomb1Colors.current.muted)
             Spacer(Modifier.height(10.dp))
+            ToggleRow(Icons.Rounded.TouchApp, "Toque direto", "Toque onde quer clicar, como num celular. Desligado: o dedo move o cursor como um touchpad", p.directTouch) { v -> set { it.copy(directTouch = v) } }
             ToggleRow(Icons.Rounded.ViewInAr, "Direct3D 12 (VKD3D)", "Desligado = Direct3D 11 pelo DXVK, mais estável na maioria dos aparelhos", p.direct3d12) { v -> set { it.copy(direct3d12 = v) } }
             ToggleRow(Icons.Rounded.Insights, "Mostrar FPS", "Contador de quadros no canto da tela", p.showFps) { v -> set { it.copy(showFps = v) } }
             ToggleRow(Icons.Rounded.Speed, "Modo de compatibilidade gráfica", "Passa -force-gfx-direct ao Unity (ajuda em travamentos de alguns GPUs)", p.lowQuality) { v -> set { it.copy(lowQuality = v) } }

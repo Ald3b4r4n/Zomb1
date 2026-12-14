@@ -37,11 +37,13 @@ import com.winlator.R
 import com.winlator.XServerDisplayActivity
 import com.winlator.core.ProcessHelper
 import com.winlator.xserver.Window
+import com.winlator.xserver.XKeycode
 import com.winlator.xserver.WindowManager
 import io.github.ald3b4r4n.zomb1.game.CheatBridge
 import io.github.ald3b4r4n.zomb1.game.Diagnostics
 import io.github.ald3b4r4n.zomb1.game.GameEnv
 import io.github.ald3b4r4n.zomb1.game.PrefsStore
+import io.github.ald3b4r4n.zomb1.ui.GameShortcut
 import io.github.ald3b4r4n.zomb1.ui.InGameCheats
 import io.github.ald3b4r4n.zomb1.ui.theme.Brand
 import io.github.ald3b4r4n.zomb1.ui.theme.Zomb1Theme
@@ -58,9 +60,11 @@ class GameActivity : XServerDisplayActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val prefs = PrefsStore(this).value
         // Antes do Winlator ler as preferências: liga a saída do Wine e do Box64.
-        Diagnostics.configureEngine(this, prefs.detailedLog)
+        Diagnostics.configureEngine(this, prefs.detailedLog, prefs.directTouch)
         super.onCreate(savedInstanceState)
         if (isFinishing) return
+        // "Esticar": o 16:9 do jogo ocupa a tela toda (o toque acompanha a mesma escala).
+        if (prefs.screenMode == "stretch") runCatching { xServer.renderer.toggleFullscreen() }
 
         val header = "Aparelho: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}\nAjustes: $prefs"
         ProcessHelper.addDebugCallback(Diagnostics.startCapture(this, header))
@@ -91,12 +95,28 @@ class GameActivity : XServerDisplayActivity() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 Zomb1Theme(dark = true) {
-                    if (bridge != null) InGameCheats(bridge, open = panelOpen, onOpenChange = { panelOpen = it })
+                    if (bridge != null) InGameCheats(bridge, open = panelOpen, onOpenChange = { panelOpen = it }, shortcuts = shortcuts())
                     if (!started) StartupHint(onExit = ::exitGame)
                 }
             }
         }
         addContentView(overlay, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    /** Teclas do HUD do jogo, para quando o toque no botão não bastar. */
+    private fun shortcuts() = listOf(
+        GameShortcut("Melhorar (V)", "Abre a árvore de habilidades") { pressKey(XKeycode.KEY_V) },
+        GameShortcut("Inventário (C)", "Abre o inventário de itens") { pressKey(XKeycode.KEY_C) },
+        GameShortcut("Voltar / Menu (Esc)", "Fecha janelas do jogo ou abre o menu") { pressKey(XKeycode.KEY_ESC) },
+    )
+
+    private fun pressKey(key: XKeycode) {
+        val server = runCatching { xServer }.getOrNull() ?: return
+        Thread {
+            server.injectKeyPress(key)
+            Thread.sleep(120)
+            server.injectKeyRelease(key)
+        }.start()
     }
 
     /** Sai pelo mesmo caminho do menu do Winlator (encerra o Wine e volta ao launcher). */

@@ -33,9 +33,30 @@ val winlatorJava = tasks.register<Sync>("winlatorJava") {
             else line
         }
     }
+    // Toque no HUD do jogo (Unity lê o mouse uma vez por quadro, e o jogo roda a poucos quadros):
+    // - no toque direto, o cursor vai ao dedo já ao encostar, antes do clique;
+    // - o botão fica pressionado 120 ms em vez de 30, para o quadro seguinte ainda vê-lo;
+    // - o toque acompanha a imagem quando ela é esticada (tela cheia do Winlator).
+    filesMatching("com/winlator/widget/TouchpadView.java") {
+        filter { line ->
+            when {
+                line.trim() == "private boolean moveCursorToTouchpoint = false;" ->
+                    "$line\n    private boolean zomb1Fullscreen = false;"
+                line.trim() == "public boolean onTouchEvent(MotionEvent event) {" ->
+                    "$line\n        if (zomb1Fullscreen != xServer.getRenderer().isFullscreen()) { zomb1Fullscreen = !zomb1Fullscreen; updateXform(getWidth(), getHeight(), xServer.screenInfo.width, xServer.screenInfo.height); }"
+                line.trim() == "fingers[pointerId] = new Finger(event.getX(actionIndex), event.getY(actionIndex));" ->
+                    "$line\n                if (moveCursorToTouchpoint && numFingers == 0 && isEnabled()) xServer.injectPointerMove(fingers[pointerId].x, fingers[pointerId].y);"
+                line.trim() == "}, 30);" -> line.replace("30", "120")
+                else -> line
+            }
+        }
+    }
     doLast {
         val f = destinationDir.resolve("com/winlator/xenvironment/components/GuestProgramLauncherComponent.java")
         if (!f.readText().contains("Relocator.ensure")) throw GradleException("Gancho do Relocator não aplicado em ${f.name}")
+        val t = destinationDir.resolve("com/winlator/widget/TouchpadView.java").readText()
+        if (!t.contains("zomb1Fullscreen != ") || !t.contains("numFingers == 0 && isEnabled()") || t.contains("}, 30);"))
+            throw GradleException("Ajustes de toque não aplicados em TouchpadView.java")
     }
 }
 

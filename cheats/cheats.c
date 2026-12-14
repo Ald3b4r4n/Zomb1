@@ -42,6 +42,8 @@ API(Il2CppString *, il2cpp_string_new, (const char *))
 API(void *, il2cpp_object_unbox, (Il2CppObject *))
 API(Il2CppClass *, il2cpp_class_from_type, (const Il2CppType *))
 API(Il2CppObject *, il2cpp_value_box, (Il2CppClass *, void *))
+API(unsigned, il2cpp_gchandle_new, (Il2CppObject *, int))
+API(void, il2cpp_gchandle_free, (unsigned))
 #undef API
 
 static HMODULE gameAssembly;
@@ -57,6 +59,7 @@ static int resolve_api(void) {
     RESOLVE(il2cpp_field_get_name) RESOLVE(il2cpp_field_static_get_value) RESOLVE(il2cpp_field_static_set_value)
     RESOLVE(il2cpp_runtime_invoke) RESOLVE(il2cpp_thread_attach) RESOLVE(il2cpp_string_new)
     RESOLVE(il2cpp_object_unbox) RESOLVE(il2cpp_class_from_type) RESOLVE(il2cpp_value_box)
+    RESOLVE(il2cpp_gchandle_new) RESOLVE(il2cpp_gchandle_free)
     return 1;
 }
 
@@ -159,7 +162,7 @@ static int read_file(const WCHAR *path, char *buf, int max) {
 // Estado pedido pelo painel
 typedef struct {
     int seq;
-    int god, ammo, items, money;
+    int god, ammo, items, money, xp;
 } Cmd;
 
 static Cmd cmd;
@@ -208,6 +211,7 @@ static void read_commands(void) {
             else if (str_eq(k, "ammo")) c.ammo = to_int(v);
             else if (str_eq(k, "items")) c.items = to_int(v);
             else if (str_eq(k, "money")) c.money = to_int(v);
+            else if (str_eq(k, "xp")) c.xp = to_int(v);
             *eq = '=';
         }
         *end = saved;
@@ -238,7 +242,6 @@ static void read_commands(void) {
 // Lógica específica do Shred Dead
 // ---------------------------------------------------------------------------
 static char statusMsg[200] = "Conectando…";
-static int playerFound;
 static void set_msg(const char *m) { char *p = statusMsg; int i = 0; while (m[i] && i < 190) { p[i] = m[i]; i++; } p[i] = 0; }
 
 #include "game.h"
@@ -246,7 +249,7 @@ static void set_msg(const char *m) { char *p = statusMsg; int i = 0; while (m[i]
 static void write_status(void) {
     static char buf[64 * 1024];
     char *p = buf;
-    p = append(p, "attached=1\r\nplayer="); p = append_int(p, playerFound);
+    p = append(p, "attached=1\r\nplayer="); p = append_int(p, game_player_found());
     p = append(p, "\r\nmsg="); p = append(p, statusMsg);
     p = append(p, "\r\nhook="); p = append_int(p, game_hooked());
     p = append(p, "\r\n");
@@ -271,15 +274,10 @@ static void drain_requests(void) {
     }
 }
 
-// Chamado pelo gancho, uma vez por quadro, na thread principal do Unity.
-static void on_frame(void) {
-    static DWORD last;
-    DWORD now = GetTickCount();
+// Chamado pelo gancho, na thread principal do Unity: acha os gerenciadores e atende os pedidos.
+static void on_main_thread(void) {
+    refresh_instances();
     drain_requests();
-    if (now - last >= 100) {
-        last = now;
-        game_tick(&cmd);
-    }
 }
 
 static DWORD WINAPI worker(LPVOID unused) {
@@ -298,12 +296,12 @@ static DWORD WINAPI worker(LPVOID unused) {
     il2cpp_thread_attach(il2cpp_domain_get());
     log_line("il2cpp pronto");
     game_init();
-    set_msg("Conectado");
+    set_msg("Conectado. Abra uma partida.");
     DWORD lastStatus = 0;
     for (;;) {
         read_commands();
-        // Sem gancho na thread principal, aplica daqui mesmo (campos simples são seguros).
-        if (!game_hooked()) on_frame();
+        game_tick(&cmd);                         // cheats contínuos: campos simples, daqui mesmo
+        if (need_main_thread(reqCount)) hook_arm(); // o resto na próxima chamada de GameManager.Update
         DWORD now = GetTickCount();
         if (now - lastStatus > 1000) { lastStatus = now; write_status(); }
         Sleep(100);

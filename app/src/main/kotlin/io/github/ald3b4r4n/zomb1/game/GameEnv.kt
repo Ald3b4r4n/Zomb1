@@ -42,7 +42,8 @@ object GameEnv {
 
     /** Aplica as opções do launcher ao contêiner antes de cada partida. */
     fun applySettings(context: Context, container: Container, prefs: Prefs) {
-        container.screenSize = prefs.resolution
+        val (gw, gh) = PrefsStore.gameResolution(context, prefs)
+        container.screenSize = "${gw}x$gh"
         container.graphicsDriver = when (prefs.gpuDriver) {
             "turnip" -> GraphicsDrivers.TURNIP + "," + GraphicsDrivers.DEFAULT_OPENGL_DRIVER
             "vortek" -> GraphicsDrivers.VORTEK + "," + GraphicsDrivers.DEFAULT_OPENGL_DRIVER
@@ -62,9 +63,8 @@ object GameEnv {
         val args = buildList {
             add(if (prefs.direct3d12) "-force-d3d12" else "-force-d3d11")
             add("-screen-fullscreen"); add("1")
-            val (w, h) = prefs.resolution.split('x').map { it.trim() }
-            add("-screen-width"); add(w)
-            add("-screen-height"); add(h)
+            add("-screen-width"); add(gw.toString())
+            add("-screen-height"); add(gh.toString())
             if (prefs.lowQuality) { add("-force-gfx-direct") }
         }
         File(game, "zomb1.args").writeText(args.joinToString(" "))

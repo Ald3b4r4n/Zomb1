@@ -23,8 +23,9 @@ object Diagnostics {
     fun gameLog(context: Context) = File(context.filesDir, "zomb1-jogo.log")
 
     /** Liga ou desliga os registros do Wine e do Box64 (preferências do Winlator). */
-    fun configureEngine(context: Context, detailed: Boolean) {
+    fun configureEngine(context: Context, detailed: Boolean, directTouch: Boolean) {
         PreferenceManager.getDefaultSharedPreferences(context).edit()
+            .putBoolean("move_cursor_to_touchpoint", directTouch)
             .putBoolean("enable_wine_debug", detailed)
             .putString("wine_debug_channels", "loaddll")
             .putInt("box64_logs", if (detailed) 1 else 0)

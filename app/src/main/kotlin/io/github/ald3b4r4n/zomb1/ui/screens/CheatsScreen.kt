@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Science
@@ -24,6 +26,7 @@ import io.github.ald3b4r4n.zomb1.ui.Card
 import io.github.ald3b4r4n.zomb1.ui.ItemsBlock
 import io.github.ald3b4r4n.zomb1.ui.Screen
 import io.github.ald3b4r4n.zomb1.ui.SectionTitle
+import io.github.ald3b4r4n.zomb1.ui.StatusBanner
 import io.github.ald3b4r4n.zomb1.ui.TogglesBlock
 import io.github.ald3b4r4n.zomb1.ui.rememberCheatStatus
 import io.github.ald3b4r4n.zomb1.ui.theme.LocalZomb1Colors
@@ -33,7 +36,7 @@ fun CheatsScreen(state: AppState, wide: Boolean) {
     val prefs by state.prefs.state.collectAsState()
     val install by state.install.collectAsState()
     val bridge = remember(install.containerReady) { state.actions.bridge() }
-    Column(Modifier.fillMaxSize().padding(if (wide) 24.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(if (wide) 24.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (bridge == null || !prefs.cheatsEnabled) {
             Card {
                 SectionTitle(
@@ -48,22 +51,23 @@ fun CheatsScreen(state: AppState, wide: Boolean) {
             return@Column
         }
         val status = rememberCheatStatus(bridge)
+        StatusBanner(status)
         val toggles: @Composable () -> Unit = {
             Card {
-                SectionTitle(Icons.Rounded.Science, "Trapaças contínuas", "Valem para a próxima partida e também durante o jogo")
+                SectionTitle(Icons.Rounded.Science, "Ligar e desligar", "Valem para a próxima partida e também durante o jogo")
                 Spacer(Modifier.height(10.dp))
                 TogglesBlock(bridge)
             }
         }
         val items: @Composable (Modifier) -> Unit = { m ->
             Card(m) {
-                SectionTitle(Icons.Rounded.Inventory2, "Adicionar itens", "Toque em um item com o jogo aberto para recebê-lo")
+                SectionTitle(Icons.Rounded.Inventory2, "Adicionar ao jogo", "Toque com o jogo aberto: o pedido chega na hora")
                 Spacer(Modifier.height(10.dp))
-                ItemsBlock(bridge, status.runtimeItems, Modifier.weight(1f, fill = false)) { state.toast("Pedido enviado: $it") }
+                ItemsBlock(bridge, status.runtimeItems) { state.toast("Pedido enviado: $it") }
             }
         }
         if (wide) {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f)) {
                     toggles()
                     Spacer(Modifier.height(12.dp))
@@ -76,7 +80,7 @@ fun CheatsScreen(state: AppState, wide: Boolean) {
             }
         } else {
             toggles()
-            items(Modifier.weight(1f))
+            items(Modifier)
         }
     }
 }

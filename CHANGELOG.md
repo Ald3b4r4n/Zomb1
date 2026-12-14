@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.5]
+
+- Cheats refeitos: a DLL agora entra na thread principal do jogo por um gancho no início de `GameManager.Update`, acha os gerenciadores sozinha e aplica moedas, DNA, zumbis de um tiro, disparo automático e chuva de itens. Adicionar itens, moedas, DNA e prestígio e as ações (habilidades, salvar) também passam por esse caminho.
+- Novo cheat: DNA infinito, e DNA na lista de itens para adicionar.
+- Painel de cheats redesenhado: cores de alto contraste, cada opção com explicação, abas "Ligar/desligar", "Adicionar", "Ações" e "Atalhos", e uma faixa que diz se o jogo está conectado.
+- Toques no HUD do jogo: o novo "Toque direto" (ligado por padrão) clica onde o dedo toca, e o clique dura o bastante para o jogo registrar. A aba "Atalhos" do painel envia V (Melhorar), C (Inventário) e Esc.
+- Tamanho da tela: "Tela cheia" (padrão) usa a proporção do celular sem faixas pretas, "Original 16:9" mantém as faixas e "Esticar 16:9" estica a imagem. A qualidade passa a ser escolhida pela altura (480p a 1080p).
+
 ## [1.0.4]
 
 - Corrige o jogo parado em "Iniciando…": o sistema do Winlator traz o caminho `/data/data/com.winlator` gravado nos binários. Com outro nome de pacote, o Box64 nem chegava a rodar (`error=2`). Agora, antes de abrir o jogo, o Zomb1 troca esse caminho pelo do próprio pacote, que tem o mesmo tamanho, e cria links para o sistema.

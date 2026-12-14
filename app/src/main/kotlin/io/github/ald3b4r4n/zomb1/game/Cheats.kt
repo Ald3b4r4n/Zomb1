@@ -11,17 +11,18 @@ data class GameItem(val id: String, val name: String, val category: String)
 
 /** Cheats de ligar/desligar, aplicados continuamente pela DLL dentro do jogo. */
 enum class Toggle(val key: String, val title: String, val subtitle: String) {
-    GOD("god", "Zumbis de um golpe", "Todo zumbi e chefe cai com um tiro"),
-    AMMO("ammo", "Fogo e granadas automáticos", "O atirador principal dispara sozinho, sem parar"),
-    ITEMS("items", "Chuva de itens", "Os zumbis largam itens 25 vezes mais"),
-    MONEY("money", "Moedas infinitas", "As 5 moedas ficam sempre no máximo"),
+    MONEY("money", "Moedas no máximo", "As 5 moedas do jogo ficam sempre em 1 bilhão: compre o que quiser"),
+    XP("xp", "DNA infinito", "O contador de DNA (canto de cima) fica sempre cheio para usar em Melhorar"),
+    GOD("god", "Zumbis morrem com um tiro", "Vale para os zumbis que surgirem depois de ligar"),
+    AMMO("ammo", "Tiro e granada automáticos", "Libera o disparo e as granadas automáticas sem precisar comprar"),
+    ITEMS("items", "Chuva de itens", "Os zumbis deixam cair 25 vezes mais itens"),
 }
 
 /** Ações únicas que a DLL executa dentro do jogo. */
-enum class CheatAction(val key: String, val title: String) {
-    UNLOCK_SKILLS("unlock_skills", "Liberar habilidades"),
-    REVEAL_SKILLS("reveal_skills", "Revelar árvore"),
-    SAVE("save", "Salvar agora"),
+enum class CheatAction(val key: String, val title: String, val subtitle: String) {
+    UNLOCK_SKILLS("unlock_skills", "Liberar todas as habilidades", "Desbloqueia a árvore inteira de Melhorar"),
+    REVEAL_SKILLS("reveal_skills", "Mostrar a árvore inteira", "Revela as habilidades escondidas, sem liberar"),
+    SAVE("save", "Salvar o jogo agora", "Grava o progresso na hora"),
 }
 
 /** Lista de itens do jogo (assets/zomb1/items.txt: id|nome|categoria por linha). */
@@ -39,7 +40,14 @@ object ItemCatalog {
 }
 
 /** Situação informada pela DLL (C:\zomb1\status.txt). */
-data class CheatStatus(val attached: Boolean, val inGame: Boolean, val message: String, val runtimeItems: List<GameItem>)
+data class CheatStatus(
+    val attached: Boolean,
+    val inGame: Boolean,
+    val message: String,
+    val runtimeItems: List<GameItem>,
+    /** 0 = sem gancho, 1 = preparado, 2 = ativo na thread principal do jogo. */
+    val hook: Int = 0,
+)
 
 /**
  * Canal com a DLL de cheats: o painel escreve C:\zomb1\cmd.txt e a DLL, dentro do jogo,
@@ -69,7 +77,7 @@ class CheatBridge(private val dir: File) {
         write()
     }
 
-    /** Ação única (curar, encher munição...). */
+    /** Ação única (liberar habilidades, salvar...). */
     fun action(name: String) {
         synchronized(pending) { pending += "do=$name" }
         write()
@@ -106,6 +114,7 @@ class CheatBridge(private val dir: File) {
             inGame = fresh && kv["player"] == "1",
             message = kv["msg"].orEmpty(),
             runtimeItems = items,
+            hook = kv["hook"]?.toIntOrNull() ?: 0,
         )
     }
 

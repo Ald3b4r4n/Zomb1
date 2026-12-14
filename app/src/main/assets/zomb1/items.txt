@@ -11,4 +11,5 @@ money:1|Moeda amarela (1 mi)|Moedas
 money:2|Moeda rosa (1 mi)|Moedas
 money:3|Moeda verde (1 mi)|Moedas
 money:4|Moeda branca (1 mi)|Moedas
+xp|DNA (+1.000)|Moedas
 prestige|Ponto de prestígio|Prestígio
